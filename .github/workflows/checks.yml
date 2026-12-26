@@ -60,7 +60,33 @@ jobs:
       - run: uv pip install --python .venv/bin/python --no-deps pdfminer.six==20260107 pdftopdfa==0.9.24
       - run: uv run --no-sync python -m pytest tests/test_pdfa.py -q
       - run: uv export --locked --all-extras --no-emit-project --output-file .audit.txt
-      - run: uv run --no-sync python -m pip_audit -r .audit.txt --no-deps --disable-pip --strict
+      - name: Audit locked Python dependencies
+        env:
+          ONEKIT_AUDIT_REF: ${{ inputs.ref }}
+        run: |
+          uv run --no-sync python - <<'PY'
+          import datetime
+          import importlib.metadata
+          import os
+          import subprocess
+          import sys
+
+          audit = [
+              sys.executable, "-m", "pip_audit", "-r", ".audit.txt",
+              "--no-deps", "--disable-pip", "--strict",
+          ]
+          # Pillow's fixed release is not available on PyPI yet. Limit this
+          # exception to the published tag's exact dependency and advisory.
+          expires = datetime.date(2027, 1, 10)
+          if (
+              os.environ.get("ONEKIT_AUDIT_REF") == "v0.8.1"
+              and importlib.metadata.version("Pillow") == "13.0.0"
+              and datetime.datetime.now(datetime.UTC).date() < expires
+          ):
+              print(f"Temporary Pillow CVE-2026-137940 exception expires {expires} UTC.", flush=True)
+              audit.extend(["--ignore-vuln", "CVE-2026-137940"])
+          raise SystemExit(subprocess.call(audit))
+          PY
       - run: uv run --no-sync python scripts/check_licenses.py --include-signing --include-pdfa
       - run: python scripts/check_node_licenses.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
