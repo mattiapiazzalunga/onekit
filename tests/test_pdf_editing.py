@@ -41,6 +41,24 @@ def inspect(file):
     return execute('pdf-edit', [file], {'mode': 'inspect'}).details
 
 
+def test_edits_saved_acroform_text_and_preserves_static_text():
+    stream = io.BytesIO()
+    pdf = canvas.Canvas(stream)
+    pdf.drawString(40, 240, 'Keep this line')
+    pdf.acroForm.textfield(name='contact', value='Previous value', x=40, y=180)
+    pdf.showPage()
+    pdf.save()
+    source = Artifact('filled.pdf', stream.getvalue())
+
+    result = execute('pdf-edit', [source], {'edits': [
+        {'field': 'contact', 'original': 'Previous value', 'text': 'Updated value'},
+    ]})
+    reader = PdfReader(io.BytesIO(result.files[0].data))
+    assert reader.get_fields()['contact']['/V'] == 'Updated value'
+    assert reader.pages[0]['/Annots'][0].get_object()['/AP']['/N'].get_data()
+    assert 'Keep this line' in reader.pages[0].extract_text()
+
+
 def edit(file, text='Changed text', page=1):
     run = inspect(file)['pages'][page-1]['runs'][0]
     return execute('pdf-edit', [file], {'edits': [{'page': page, 'id': run['id'],

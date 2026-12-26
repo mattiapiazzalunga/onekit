@@ -175,7 +175,7 @@ TOOLS["pdf-rotate"] = replace(TOOLS["pdf-rotate"], options=("angle", "pages"))
 for id in ("md-to-docx",):
     TOOLS[id] = replace(TOOLS[id], packages=("markdown-it-py", "python-docx"))
 TOOLS["md-to-docx"] = replace(TOOLS["md-to-docx"], note="CommonMark headings, lists, emphasis and code are exported. Images, advanced layouts and Markdown extensions may need adjustment.")
-TOOLS["pdf-to-pdfa"] = replace(TOOLS["pdf-to-pdfa"], packages=("pdftopdfa", "pikepdf", "jsonschema", "fonttools", "pdfminer.six"), engines=(), options=("icc_profile", "profile"), note="Convert to PDF/A-2b or 3b locally with embedded fonts. The exact output is validated before download. Unsupported content can be removed or rejected; review the result.")
+TOOLS["pdf-to-pdfa"] = replace(TOOLS["pdf-to-pdfa"], packages=("pdftopdfa", "pikepdf", "jsonschema", "fonttools", "pdfminer.six"), engines=(), options=("icc_profile", "profile", "allow_unsigned_copy"), note="Convert to PDF/A-2b or 3b locally with embedded fonts. The exact output is validated before download. Unsupported content can be removed or rejected; review the result.")
 TOOLS["pdf-validate-pdfa"] = replace(TOOLS["pdf-validate-pdfa"], name="Validate PDF/A", packages=("pikepdf", "jsonschema", "fonttools"), engines=(), options=("profile",), note="Validate PDF/A-1b, 2b or 3b with pikepdf. Unsupported constructs are reported as not checked, never as compliant. Other conformance levels are not supported.")
 TOOLS["ocr-to-pdf"] = replace(TOOLS["ocr-to-pdf"], packages=("pytesseract", "Pillow", "pypdfium2", "pypdf", "pycryptodome"))
 TOOLS["docx-to-png"] = replace(TOOLS["docx-to-png"], packages=("pypdfium2", "Pillow"), options=("dpi",))

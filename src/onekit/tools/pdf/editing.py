@@ -20,7 +20,7 @@ from ...models import OneKitError, Result, output
 
 
 def font_codec(resource):
-    # Isolate pypdf's encoding adapter here (pypdf >=6.20.1,<7).
+    # Isolate pypdf's encoding adapter here.
     if str(resource.get('/Encoding', '')).endswith('-V'):
         raise NotImplementedError('Vertical font encodings are not editable.')
     encoding, mapping = get_encoding(resource)
@@ -142,6 +142,22 @@ def page_runs(page, pdf):
     return stream, runs
 
 
+def _update_text_fields(reader, writer, field_edits):
+    fields = reader.get_fields() or {}
+    values = {}
+    for edit in field_edits:
+        name = edit['field']
+        field = fields.get(name) if isinstance(name, str) else None
+        if (field is None or field.get('/FT') != '/Tx' or field.get('/Ff', 0) & 1
+                or name in values or edit.get('original') != str(field.get('/V', ''))):
+            raise OneKitError('This text box no longer matches the original PDF. Reopen the file.')
+        value = edit.get('text')
+        if not isinstance(value, str) or len(value) > 10000 or any(ord(char) < 32 for char in value):
+            raise OneKitError('Use a single line of text, up to 10000 characters per box.')
+        values[name] = value
+    writer.update_page_form_field_values(None, values, auto_regenerate=False)
+
+
 def edit_pdf(reader, source, options):
     mode = options.get('mode', 'edit')
     if mode not in ('inspect', 'edit'):
@@ -155,8 +171,14 @@ def edit_pdf(reader, source, options):
             raise OneKitError('Edits must be a JSON array.') from exc
     if mode == 'edit' and (not isinstance(edits, list) or not edits or len(edits) > 2000):
         raise OneKitError('Select text in the page and edit at least one text box (up to 2000 edits).')
+    if mode == 'inspect':
+        edits = []
+    field_edits = [edit for edit in edits if isinstance(edit, dict) and 'field' in edit]
+    text_edits = [edit for edit in edits if not isinstance(edit, dict) or 'field' not in edit]
     pages, changed, seen = [], 0, set()
     for page_number, page in enumerate(writer.pages, 1):
+        if mode == 'edit' and not text_edits:
+            break
         stream, runs = page_runs(page, writer)
         pages.append({'page': page_number, 'runs': [{key: value for key, value in run.items()
                                                     if not key.startswith('_')} for run in runs]})
@@ -164,7 +186,7 @@ def edit_pdf(reader, source, options):
             continue
         replacements = {}
         by_id = {run['id']: run for run in runs}
-        for edit in edits:
+        for edit in text_edits:
             if not isinstance(edit, dict) or type(edit.get('page')) is not int:
                 raise OneKitError('Each edit needs a page, id, original and text.')
             if edit['page'] != page_number:
@@ -208,10 +230,12 @@ def edit_pdf(reader, source, options):
     if mode == 'inspect':
         details = {'pages': pages, 'editableRuns': sum(len(page['runs']) for page in pages)}
         return Result([output(source, 'text-boxes.json', json.dumps(details))], details=details)
-    if changed != len(edits):
+    if changed != len(text_edits):
         raise OneKitError('An edit refers to a page that does not exist.')
+    if field_edits:
+        _update_text_fields(reader, writer, field_edits)
     data = io.BytesIO()
     writer.write(data)
     warnings = ['The edited copy is not password protected. Protect it again if needed.'] if reader.is_encrypted else []
     return Result([output(source, 'edited.pdf', data.getvalue())], warnings=warnings,
-                  details={'textBoxesEdited': changed})
+                  details={'textBoxesEdited': changed + len(field_edits)})

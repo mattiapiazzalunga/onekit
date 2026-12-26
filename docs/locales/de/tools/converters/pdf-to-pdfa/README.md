@@ -11,7 +11,7 @@ Akzeptierte Typen: `pdf`. Ausgabetyp: `pdfa`. Mehrere Eingaben möglich: **nein*
 
 Eingabevalidierung: **nach Dateityp**. Erforderliche Dateianzahl: **1–1**. CLI: **134.217.728 Byte pro Datei**, **134.217.728 Byte insgesamt**. Der Inhalt wird vor der Verarbeitung geprüft. Das Umbenennen einer Datei ändert nicht ihr tatsächliches Format.
 
-Optionen: `icc_profile`, `profile`.
+Optionen: `icc_profile`, `profile`, `allow_unsigned_copy`.
 
 Python-Pakete: pdftopdfa, pikepdf, jsonschema, fonttools, pdfminer.six. Externe Engines: die Adapter für Programmiersprachen finden Sie in der Engine-Matrix für Entwicklerwerkzeuge.
 

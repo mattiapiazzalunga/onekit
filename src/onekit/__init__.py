@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
 """OneKit's shared, offline processing API."""
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 from .api import execute, execute_async, pipeline, pipeline_async
 from .execution import ExecutionContext, ToolLimits

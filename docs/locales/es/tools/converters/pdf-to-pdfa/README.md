@@ -11,7 +11,7 @@ Tipos admitidos: `pdf`. Tipo de salida: `pdfa`. Admite varias entradas: **no**.
 
 Validación de entrada: **según el tipo de archivo**. Número de archivos requerido: **1–1**. CLI: **134 217 728 bytes por archivo**, **134 217 728 bytes en total**. El contenido se comprueba antes del procesamiento. Cambiar el nombre de un archivo no modifica su formato real.
 
-Opciones: `icc_profile`, `profile`.
+Opciones: `icc_profile`, `profile`, `allow_unsigned_copy`.
 
 Paquetes Python: pdftopdfa, pikepdf, jsonschema, fonttools, pdfminer.six. Motores externos: consulte la matriz de motores de las herramientas de desarrollo para conocer los adaptadores de los lenguajes de programación.
 

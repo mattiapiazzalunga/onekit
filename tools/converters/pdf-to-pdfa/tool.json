@@ -22,7 +22,8 @@
   "multiple": false,
   "options": [
     "icc_profile",
-    "profile"
+    "profile",
+    "allow_unsigned_copy"
   ],
   "input_mode": "typed",
   "min_files": 1,

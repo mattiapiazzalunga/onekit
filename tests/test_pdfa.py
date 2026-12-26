@@ -157,6 +157,14 @@ def test_pdfa_conversion_rejects_signatures_without_invalidating_them():
         pdf.save(stream)
     with pytest.raises(OneKitError, match='signatures'):
         execute('pdf-to-pdfa', [Artifact('signed.pdf', stream.getvalue())])
+    source = Artifact('signed.pdf', stream.getvalue())
+    from pdftopdfa.sanitizers import count_digital_signatures
+    result = execute('pdf-to-pdfa', [source], {'allow_unsigned_copy': 'true'})
+    assert result.details['compliant']
+    with pikepdf.open(io.BytesIO(result.files[0].data)) as copy:
+        assert count_digital_signatures(copy) == 0
+    with pikepdf.open(io.BytesIO(source.data)) as original:
+        assert count_digital_signatures(original) == 1
 
 
 def test_pdfa_preserves_colour_intent_for_mixed_rgb_cmyk_and_alpha():

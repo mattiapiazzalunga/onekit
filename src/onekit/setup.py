@@ -40,7 +40,7 @@ REQUIREMENTS = {'pdfminer.six': 'pdfminer.six==20260107', 'pdftopdfa': 'pdftopdf
  'cryptography': 'cryptography==50.0.2',
  'signxml': 'signxml==5.2.0',
  'xsdata': 'xsdata==26.10',
- 'pypdf': 'pypdf>=6.21.4,<7',
+ 'pypdf': 'pypdf>=7.2,<7.3',
  'pypdfium2': 'pypdfium2>=5.14,<6',
  'pytesseract': 'pytesseract>=0.3.13,<0.4',
  'python-barcode': 'python-barcode==0.16.1',

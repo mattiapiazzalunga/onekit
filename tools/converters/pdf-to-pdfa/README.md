@@ -14,7 +14,7 @@ Input validation: **typed**. Required file count: **1–1**.
 CLI: **134,217,728 bytes per file**, **134,217,728 bytes total**.
 Content checks run before processing. Renaming a file does not change its actual format.
 
-Options: `icc_profile`, `profile`.
+Options: `icc_profile`, `profile`, `allow_unsigned_copy`.
 
 Python packages: pdftopdfa, pikepdf, jsonschema, fonttools, pdfminer.six.
 External engines: see the developer engine matrix for language adapters.

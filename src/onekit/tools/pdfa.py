@@ -147,7 +147,7 @@ def validate(file, options=None):
 def convert(file, options=None):
     """Embed fonts, normalize, then publish only bytes that pass validation."""
     from pdftopdfa import convert_to_pdfa
-    from pdftopdfa.sanitizers import count_digital_signatures
+    from pdftopdfa.sanitizers import count_digital_signatures, sanitize_signatures
 
     pikepdf, pdfa = _backend()
     options = options or {}
@@ -159,6 +159,8 @@ def convert(file, options=None):
     intent = None
     flattened_forms = False
     repaired_widths = False
+    signed = False
+    allow_unsigned_copy = str(options.get("allow_unsigned_copy", False)).lower() == "true"
     if options.get("icc_profile"):
         path = Path(options["icc_profile"])
         if not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
@@ -171,12 +173,17 @@ def convert(file, options=None):
             with pikepdf.open(io.BytesIO(file.data)) as original:
                 if original.is_encrypted:
                     raise OneKitError("Encrypted PDFs cannot be converted to PDF/A.")
-                if count_digital_signatures(original):
+                signed = bool(count_digital_signatures(original))
+                if signed and not allow_unsigned_copy:
                     raise OneKitError("Converting this signed PDF would invalidate its signatures.")
+                if signed:
+                    sanitize_signatures(original, level=profile)
+                    if count_digital_signatures(original):
+                        raise OneKitError("This PDF could not be converted to PDF/A.")
                 form = original.Root.get('/AcroForm')
+                if form is not None and '/XFA' in form:
+                    raise OneKitError("XFA forms cannot be converted to PDF/A. Export a static PDF first.")
                 if form is not None:
-                    if '/XFA' in form:
-                        raise OneKitError("XFA forms cannot be converted to PDF/A. Export a static PDF first.")
                     original.generate_appearance_streams()
                     for page in original.pages:
                         for annotation in page.obj.get('/Annots', []):
@@ -203,10 +210,10 @@ def convert(file, options=None):
                             del metadata[key]
                 if claimed:
                     existing = pdfa.validate_written(io.BytesIO(file.data), profile)
-                    if existing.passed and intent is None and not flattened_forms and not _normalize_empty_encodings(original, apply=False):
+                    if existing.passed and intent is None and not signed and not flattened_forms and not _normalize_empty_encodings(original, apply=False):
                         return Result([output(file, "pdf", file.data)],
                                       ["This PDF already passes the selected PDF/A profile; the original bytes are unchanged."], _details(existing))
-                if claimed or flattened_forms:
+                if claimed or flattened_forms or signed:
                     original.save(source)
             conversion = convert_to_pdfa(source, candidate, level=profile, validate=False,
                                          allow_signature_invalidation=False)
@@ -216,6 +223,8 @@ def convert(file, options=None):
             with pikepdf.open(candidate) as document:
                 if document.is_encrypted:
                     raise OneKitError("Encrypted PDFs cannot be converted to PDF/A.")
+                if signed and count_digital_signatures(document):
+                    raise OneKitError("This PDF could not be converted to PDF/A.")
                 # ReportLab writes an empty transition dictionary on ordinary pages.
                 # An empty dictionary has no presentation effect.
                 for page in document.pages:
@@ -265,6 +274,8 @@ def convert(file, options=None):
         except (pikepdf.PdfError, pikepdf.PasswordError) as error:
             raise OneKitError("Cannot convert this PDF. It is damaged or encrypted.") from error
     warnings = list(conversion.warnings)
+    if signed:
+        warnings.append("The PDF/A copy does not carry the original digital signatures.")
     if flattened_forms:
         warnings.append("Form fields were made static to preserve their visible appearance; they are no longer editable.")
     if repaired_widths:

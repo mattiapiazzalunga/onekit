@@ -11,7 +11,7 @@
 
 输入验证：**按文件类型验证**。所需文件数量：**1–1**。CLI：**每个文件 134,217,728 字节**，**总计 134,217,728 字节**。处理前会检查文件内容。重命名文件不会改变其实际格式。
 
-选项：`icc_profile`, `profile`.
+选项：`icc_profile`, `profile`, `allow_unsigned_copy`.
 
 Python 软件包：pdftopdfa, pikepdf, jsonschema, fonttools, pdfminer.six。外部引擎：有关编程语言适配器，请参阅开发工具引擎矩阵。
 
